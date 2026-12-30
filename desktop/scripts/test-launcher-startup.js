@@ -26,9 +26,10 @@ const releaseWorkflowSource = fs.readFileSync(
 );
 const webuiSource = fs.readFileSync(path.join(projectRoot, "desktop_webui.py"), "utf8");
 const apiLauncherSource = fs.readFileSync(path.join(projectRoot, "desktop_api_launcher.py"), "utf8");
-const desktopVersion = JSON.parse(
+const desktopPackage = JSON.parse(
   fs.readFileSync(path.join(desktopRoot, "package.json"), "utf8")
-).version;
+);
+const desktopVersion = desktopPackage.version;
 const modelManifest = JSON.parse(
   fs.readFileSync(path.join(projectRoot, "desktop_model_manifest.json"), "utf8")
 );
@@ -36,11 +37,17 @@ const modelSignature = fs.readFileSync(
   path.join(projectRoot, "model-bundle.sig"),
   "ascii"
 );
-const nodePyproject = fs.readFileSync(
-  path.join(projectRoot, "comfyui-indextts25-T8", "pyproject.toml"),
-  "utf8"
-);
-const nodeVersion = nodePyproject.match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+// A standalone Desktop checkout does not contain the separate node repository.
+const nodeVersion = desktopPackage.comfyNodeVersion;
+const nodeProject = path.join(projectRoot, "comfyui-indextts25-T8", "pyproject.toml");
+if (fs.existsSync(nodeProject)) {
+  const checkoutVersion = fs.readFileSync(nodeProject, "utf8").match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+  assert.equal(nodeVersion, checkoutVersion, "The paired node version differs from the local checkout.");
+}
+const updateSource = fs.readFileSync(path.join(desktopRoot, "scripts", "build-update-package.js"), "utf8");
+for (const source of [forgeSource, runtimeVerificationSource, updateSource, webuiSource]) {
+  assert.ok(source.includes('"reference_recorder.js"'), "Desktop must ship and load the reference recorder.");
+}
 
 for (const filename of ["启动API服务.cmd", "停止API服务.cmd", "查看API服务状态.cmd"]) {
   const content = fs.readFileSync(path.join(desktopRoot, "scripts", filename));
@@ -217,10 +224,10 @@ assert.match(runtimeVerificationSource, /'confucius_r2t2'/);
 assert.match(webuiSource, /with gr\.Tab\("生成历史"\)/);
 assert.match(webuiSource, /history_audio_download = gr\.DownloadButton/);
 assert.match(webuiSource, /window\.desktopApi\?\.revealOutputItem/);
-assert.ok(nodeVersion, "The ComfyUI node version must be readable from pyproject.toml.");
+assert.match(nodeVersion, /^\d+\.\d+\.\d+$/);
 assert.ok(
   mainSource.includes(`const COMFY_NODE_VERSION = "${nodeVersion}";`),
-  "The launcher's bundled ComfyUI node version must match the node pyproject version."
+  "The launcher must display the paired ComfyUI node version."
 );
 assert.ok(
   webuiSource.includes(`DESKTOP_VERSION = "${desktopVersion}"`),

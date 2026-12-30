@@ -140,7 +140,7 @@ from segment_rate_workspace import (
 
 
 APP_TITLE = "T8star-Aix · IndexTTS 2.5"
-DESKTOP_VERSION = "0.26.5"
+DESKTOP_VERSION = "0.26.6"
 MODEL_MANIFEST = json.loads(
     (Path(__file__).resolve().parent / "desktop_model_manifest.json").read_text(encoding="utf-8")
 )
@@ -556,6 +556,13 @@ CSS = """
 .t8-reference-summary.bad strong { color: #b91c1c; }
 .t8-reference-summary span { opacity: .78; }
 .t8-dialogue-preview { max-height: 430px !important; overflow: auto !important; }
+.t8-recorder { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 3px 0; }
+.t8-recorder button, .t8-recorder select { font: inherit; font-size: 13px; color: var(--body-text-color); border: 1px solid var(--border-color-primary); border-radius: 8px; padding: 6px 10px; background: var(--block-background-fill); cursor: pointer; }
+.t8-recorder button:hover { border-color: var(--primary-500); }
+.t8-recorder button[data-action="start"]::before { content: "●"; color: #e04968; padding-right: 5px; }
+.t8-recorder select { max-width: 180px; }
+.t8-recorder [hidden] { display: none !important; }
+.t8-recorder output { font-size: 13px; font-variant-numeric: tabular-nums; }
 .t8-timeline { padding: 14px; border: 1px solid rgba(251,114,153,.28); border-radius: 14px; background: rgba(255,255,255,.68); overflow: hidden; }
 .t8-timeline-scale { display: flex; justify-content: space-between; font-size: 11px; opacity: .7; margin-bottom: 8px; }
 .t8-timeline-track { position: relative; height: 38px; margin: 6px 0; border-radius: 8px; background: rgba(148,163,184,.13); overflow: hidden; touch-action: none; }
@@ -782,6 +789,27 @@ TIMELINE_EDITOR_JS = r"""() => {
   });
   return [];
 }"""
+
+
+# Gradio 5.45 opens multiple microphone streams per recording. Use its
+# normal upload/playback path and keep capture scoped to the reference input.
+REFERENCE_RECORDER_JS = Path(__file__).with_name("reference_recorder.js").read_text(encoding="utf-8")
+DESKTOP_JS = f"() => {{ ({TIMELINE_EDITOR_JS})(); {REFERENCE_RECORDER_JS}\n }}"
+
+
+def reference_audio(label: str, elem_id: str, **kwargs) -> gr.Audio:
+    audio = gr.Audio(label=label, elem_id=elem_id, sources=["upload"], type="filepath", **kwargs)
+    gr.HTML(f"""
+        <div class="t8-recorder" data-target="{elem_id}" role="group" aria-label="{label}录音">
+          <button type="button" data-action="start">录音</button>
+          <select aria-label="选择麦克风"><option value="">默认麦克风</option></select>
+          <button type="button" data-action="pause" hidden>暂停</button>
+          <button type="button" data-action="stop" hidden>停止并使用</button>
+          <button type="button" data-action="cancel" hidden>取消</button>
+          <output aria-live="polite"></output>
+        </div>
+    """)
+    return audio
 
 
 CONFUCIUS_LIVE_HTML = """
@@ -5578,7 +5606,7 @@ def build_app(
         secondary_hue="blue",
         neutral_hue="slate",
     )
-    with gr.Blocks(title=APP_TITLE, theme=theme, css=CSS, js=TIMELINE_EDITOR_JS) as demo:
+    with gr.Blocks(title=APP_TITLE, theme=theme, css=CSS, js=DESKTOP_JS) as demo:
         gr.HTML(
             f"""
             <section class="t8-header">
@@ -5630,10 +5658,9 @@ def build_app(
                     single_voice_status = gr.Markdown(
                         "尚未选择已保存音色；也可以直接使用下方上传/录音。"
                     )
-                    prompt_audio = gr.Audio(
-                        label="音色参考音频（音色库自动载入，或手动上传/录音）",
-                        sources=["upload", "microphone"],
-                        type="filepath",
+                    prompt_audio = reference_audio(
+                        "音色参考音频（音色库自动载入，或手动上传/录音）",
+                        "t8-reference-prompt",
                         elem_classes=["t8-prompt-audio"],
                     )
                     reference_quality_summary = gr.HTML(
@@ -6249,7 +6276,7 @@ def build_app(
             with gr.Row():
                 with gr.Column():
                     voice_name = gr.Textbox(label="角色名称", placeholder="例如：旁白、小明、店长")
-                    voice_audio = gr.Audio(label="角色音色参考", sources=["upload", "microphone"], type="filepath")
+                    voice_audio = reference_audio("角色音色参考", "t8-reference-voice")
                     voice_language = gr.Dropdown(choices=LANGUAGE_CHOICES, value="ZH", label="默认语言")
                     voice_emotion_mode = gr.Radio(
                         choices=EMOTION_MODES,
@@ -6259,11 +6286,7 @@ def build_app(
                         info="每个角色独立保存；不会把多个角色的情感数值混成一个情绪。",
                     )
                     with gr.Group(visible=False) as voice_emotion_audio_group:
-                        voice_emotion_audio = gr.Audio(
-                            label="该角色情感参考音频",
-                            sources=["upload", "microphone"],
-                            type="filepath",
-                        )
+                        voice_emotion_audio = reference_audio("该角色情感参考音频", "t8-reference-emotion")
                     with gr.Group(visible=False) as voice_emotion_vector_group:
                         with gr.Row():
                             voice_vector_controls = [
@@ -6893,11 +6916,8 @@ def build_app(
                 )
                 audiocpp_probe_button = gr.Button("检测 CLI")
             with gr.Row():
-                audiocpp_speaker = gr.Audio(
-                    label="audio.cpp 音色参考 WAV",
-                    sources=["upload", "microphone"],
-                    type="filepath",
-                )
+                with gr.Column():
+                    audiocpp_speaker = reference_audio("audio.cpp 音色参考 WAV", "t8-reference-cpp")
                 audiocpp_text = gr.TextArea(
                     label="audio.cpp 待合成文本",
                     value="这是隔离的 audio.cpp IndexTTS 2.5 实验后端。",

@@ -34,6 +34,7 @@ const APP_RESOURCE_FILES = [
   "audiocpp_component_manager.py",
   "confucius_asr.py",
   "confucius_asr_gateway.py",
+  "reference_recorder.js",
   "confucius_live_client.js",
   "confucius_live_worklet.js",
   "generation_cancellation.py",

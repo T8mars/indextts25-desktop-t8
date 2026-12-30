@@ -28,7 +28,7 @@ const {
 } = require("./runtime_profiles");
 
 const APP_TITLE = "T8star-Aix · IndexTTS 2.5";
-const COMFY_NODE_VERSION = "0.23.1";
+const COMFY_NODE_VERSION = "0.23.5";
 const DEFAULT_API_PORT = 7861;
 const MAX_UI_LOG_LINE_CHARS = 2000;
 const MODEL_DOWNLOAD_PROGRESS_PREFIX = "@@T8_MODEL_PROGRESS@@";

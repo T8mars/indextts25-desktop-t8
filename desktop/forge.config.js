@@ -77,6 +77,7 @@ module.exports = {
       path.join(projectRoot, "audiocpp_component_manager.py"),
       path.join(projectRoot, "confucius_asr.py"),
       path.join(projectRoot, "confucius_asr_gateway.py"),
+      path.join(projectRoot, "reference_recorder.js"),
       path.join(projectRoot, "confucius_live_client.js"),
       path.join(projectRoot, "confucius_live_worklet.js"),
       path.join(projectRoot, "generation_cancellation.py"),
