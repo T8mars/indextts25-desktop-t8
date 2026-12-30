@@ -55,7 +55,7 @@ Windows Electron desktop integration for IndexTTS 2.5. The packaged application 
 - a persistent generic local API with OpenAI-compatible speech, native IndexTTS controls, authenticated async jobs, shared model locking, and bundled foreground start/status/stop CMD helpers
 
 The large model files are intentionally external. On first launch, select a complete IndexTTS 2.5 model directory.
-Version 0.26.6 is paired with ComfyUI Node 0.23.5 and model bundle `1.0.0` at revision `14166a74`. The four reference inputs now release their microphone tracks on stop, cancellation and tab changes. Clear an existing clip before recording again. See the [0.26.6 release notes](../docs/RELEASE_0.26.6.md).
+Version 0.26.7 is paired with ComfyUI Node 0.23.5 and model bundle `1.0.0` at revision `14166a74`. Gradio now waits for the cached file to finish copying before returning its path, fixing intermittent playback failures on Windows when the same file is uploaded again. The four reference inputs release their microphone tracks on stop, cancellation and tab changes. Clear an existing clip before recording again. See the [0.26.7 release notes](../docs/RELEASE_0.26.7.md).
 
 Version 0.26.5 fixes adding a second voice overwriting the first: loading no longer enables update mode automatically, creating a duplicate name is rejected, and a `＋ 新建角色` button clears the editor for the next voice. Explicit updates and renaming remain available. See [0.26.5 release notes](../docs/RELEASE_0.26.5.md).
 
@@ -308,7 +308,7 @@ npm run make
 ```
 
 This builds only `@electron-forge/maker-zip`. The unpacked application is still
-available under `desktop/out/T8star-Aix-IndexTTS-2.5-v0.26.6-win32-x64` for local testing.
+available under `desktop/out/T8star-Aix-IndexTTS-2.5-v0.26.7-win32-x64` for local testing.
 The bundled runtime contains tens of thousands of small files, so Squirrel/NuGet
 can spend a long time repeatedly rewriting a multi-gigabyte package. It is not the
 recommended user distribution. If an installer is specifically required, build it

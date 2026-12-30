@@ -95,13 +95,16 @@ def exercise(page, name, cycles):
     with wave.open(wav, "wb") as stream:
         stream.setparams((1, 2, 24000, 0, "NONE", ""))
         stream.writeframes(bytes([0, 1, 0, 255]) * 12000)
-    audio.locator('input[type="file"]').set_input_files(
-        {"name": "test.wav", "mimeType": "audio/wav", "buffer": wav.getvalue()}
-    )
-    wait_for_audio()
-    page.wait_for_timeout(500)
-    clear()
-    print(name, "WAV upload OK", flush=True)
+    # Re-upload the same bytes under the same filename. On Windows Gradio
+    # defers replacement of an existing cache entry to a background task.
+    for _ in range(2):
+        audio.locator('input[type="file"]').set_input_files(
+            {"name": "test.wav", "mimeType": "audio/wav", "buffer": wav.getvalue()}
+        )
+        wait_for_audio()
+        page.wait_for_timeout(500)
+        clear()
+    print(name, "Repeated WAV upload OK", flush=True)
 
 
 def check_cleanup(page):

@@ -140,7 +140,7 @@ from segment_rate_workspace import (
 
 
 APP_TITLE = "T8star-Aix · IndexTTS 2.5"
-DESKTOP_VERSION = "0.26.6"
+DESKTOP_VERSION = "0.26.7"
 MODEL_MANIFEST = json.loads(
     (Path(__file__).resolve().parent / "desktop_model_manifest.json").read_text(encoding="utf-8")
 )
@@ -795,6 +795,34 @@ TIMELINE_EDITOR_JS = r"""() => {
 # normal upload/playback path and keep capture scoped to the reference input.
 REFERENCE_RECORDER_JS = Path(__file__).with_name("reference_recorder.js").read_text(encoding="utf-8")
 DESKTOP_JS = f"() => {{ ({TIMELINE_EDITOR_JS})(); {REFERENCE_RECORDER_JS}\n }}"
+
+
+class WaitForGradioUpload:
+    """Send the upload result only once Gradio has finished moving the files."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if (
+            scope["type"] != "http"
+            or scope["method"] != "POST"
+            or scope["path"] != "/gradio_api/upload"
+        ):
+            return await self.app(scope, receive, send)
+
+        # On Windows a repeated upload can make os.rename fail because the
+        # destination exists. Gradio 5.45 then copies in a Starlette background
+        # task. Returning the path early lets WaveSurfer read a truncated WAV.
+        # Hold only the small JSON reply. Request files still stream to disk.
+        reply = []
+
+        async def defer_reply(message):
+            reply.append(message)
+
+        await self.app(scope, receive, defer_reply)
+        for message in reply:
+            await send(message)
 
 
 def reference_audio(label: str, elem_id: str, **kwargs) -> gr.Audio:
@@ -8380,7 +8408,7 @@ def main() -> None:
         allowed_paths=[str(output_dir), str(data_dir)],
     )
     config = uvicorn.Config(
-        application,
+        WaitForGradioUpload(application),
         host=args.host,
         port=args.port,
         log_level="info" if args.verbose else "warning",

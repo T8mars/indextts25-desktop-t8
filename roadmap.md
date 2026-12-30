@@ -1,11 +1,11 @@
 # T8star-Aix IndexTTS 2.5 开发路线图
 
 本文档记录桌面整合包与 ComfyUI 节点的共同开发范围、依赖政策和验收标准。当前公开基线为
-**Desktop 0.26.6 / ComfyUI Node 0.23.5**。
+**Desktop 0.26.7 / ComfyUI Node 0.23.5**。
 
 | 发行物 | 当前版本 | 本版主要内容 |
 | --- | --- | --- |
-| Windows Electron 整合包 | 0.26.6 | 修复参考音频重复录音资源残留，支持取消和切换页面自动释放 |
+| Windows Electron 整合包 | 0.26.7 | 修复重复录音资源残留和重复上传同一音频时的试听失败 |
 | ComfyUI V3 节点 | 0.23.5 | 隔离同名推理核心，兼容新版 Transformers 缓存接口 |
 | 固定官方核心 | `ee40fa7d` | 未发现必须更换的 revision |
 | 固定模型镜像 | `14166a74` | Hugging Face 独立下载，26 个主模型与辅助文件全部校验 |
